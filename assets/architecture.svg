@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 260" width="920" height="260">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#161b22"/>
+    </linearGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#58a6ff"/>
+    </marker>
+    <marker id="arrg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+  </defs>
+  <rect width="920" height="260" rx="14" fill="url(#bg2)" stroke="#30363d" stroke-width="1.5"/>
+  <text x="24" y="34" fill="#f0f6fc" font-family="system-ui,-apple-system,sans-serif" font-size="16" font-weight="700">SlimConvGateGPT Block Architecture (+0.51% Params over ModernGPT 2026)</text>
+  <text x="24" y="52" fill="#8b949e" font-family="system-ui,-apple-system,sans-serif" font-size="11.5">Depthwise dilations across 6 layers: d = [1, 2, 4, 1, 2, 1] · Trained with Muon (2D weights) + AdamW (Emb/Head)</text>
+
+  <g font-family="system-ui,-apple-system,sans-serif" text-anchor="middle">
+    <!-- Input -->
+    <rect x="24" y="106" width="96" height="58" rx="8" fill="#1f2937" stroke="#4b5563"/>
+    <text x="72" y="131" fill="#f0f6fc" font-size="12" font-weight="600">Input x</text>
+    <text x="72" y="149" fill="#9ca3af" font-size="10">+ Emb &amp; U-Net</text>
+
+    <!-- QKV + Dilated Conv -->
+    <rect x="148" y="96" width="145" height="78" rx="8" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/>
+    <text x="220" y="121" fill="#6ee7b7" font-size="12" font-weight="700">QKV + Dilated Conv</text>
+    <text x="220" y="139" fill="#d1fae5" font-size="10.5">CausalDWConv1d (k=4)</text>
+    <text x="220" y="156" fill="#a7f3d0" font-size="10">dilation ∈ {1, 2, 4}</text>
+
+    <!-- Attention -->
+    <rect x="320" y="96" width="142" height="78" rx="8" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="391" y="121" fill="#93c5fd" font-size="12" font-weight="700">Causal SDPA</text>
+    <text x="391" y="139" fill="#dbeafe" font-size="10.5">QK-RMSNorm + RoPE</text>
+    <text x="391" y="156" fill="#bfdbfe" font-size="10">+ Layer-0 Value-Res</text>
+
+    <!-- Hidden MLP Conv -->
+    <rect x="490" y="96" width="152" height="78" rx="8" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/>
+    <text x="566" y="121" fill="#6ee7b7" font-size="12" font-weight="700">Hidden-MLP Conv</text>
+    <text x="566" y="139" fill="#d1fae5" font-size="10.5">W₁ → DWConv1d (k=3)</text>
+    <text x="566" y="156" fill="#a7f3d0" font-size="10">→ ReLU² → W₂ (0-init)</text>
+
+    <!-- Output -->
+    <rect x="670" y="96" width="110" height="78" rx="8" fill="#1f2937" stroke="#4b5563"/>
+    <text x="725" y="126" fill="#f0f6fc" font-size="12" font-weight="600">RMSNorm</text>
+    <text x="725" y="145" fill="#9ca3af" font-size="10.5">LM Head</text>
+    <text x="725" y="160" fill="#9ca3af" font-size="9.5">30·tanh(z/30)</text>
+
+    <!-- Loss -->
+    <rect x="806" y="106" width="90" height="58" rx="8" fill="#172554" stroke="#60a5fa"/>
+    <text x="851" y="131" fill="#93c5fd" font-size="12" font-weight="700">256 Bytes</text>
+    <text x="851" y="149" fill="#dbeafe" font-size="10">Tokenizer-Free</text>
+  </g>
+
+  <!-- Arrows -->
+  <line x1="120" y1="135" x2="144" y2="135" stroke="#58a6ff" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="293" y1="135" x2="316" y2="135" stroke="#34d399" stroke-width="2" marker-end="url(#arrg)"/>
+  <line x1="462" y1="135" x2="486" y2="135" stroke="#58a6ff" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="642" y1="135" x2="666" y2="135" stroke="#34d399" stroke-width="2" marker-end="url(#arrg)"/>
+  <line x1="780" y1="135" x2="802" y2="135" stroke="#58a6ff" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Residual Arc -->
+  <path d="M 72 170 Q 390 232 695 178" fill="none" stroke="#34d399" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrg)"/>
+  <text x="390" y="228" fill="#6ee7b7" font-family="system-ui,-apple-system,sans-serif" font-size="11" text-anchor="middle">U-Net Cross-Layer Skip (Enc → Dec) + Embedding Residual Injection</text>
+</svg>
