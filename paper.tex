@@ -86,8 +86,8 @@ Regime & Model & Params & Steps & Val Loss ($\downarrow$) & BPC ($\downarrow$) \
 Equal Time (60s, 3-seed) & \textbf{ModernGPT 2026} & 10.81M & 397 & \textbf{1.4791} $\pm$ 0.0055 & \textbf{2.134} $\pm$ 0.008 \\
 Equal Time (60s, 3-seed) & SlimConvGateGPT & 10.87M & 227 & 1.5231 $\pm$ 0.0030 & 2.197 $\pm$ 0.004 \\
 \midrule
-Equal Time (90s) & ModernGPT 2026 & 10.81M & 592 & 1.4726 & 2.124 \\
-Equal Time (90s) & \textbf{SlimConvGateGPT} & \textbf{10.87M} & \textbf{337} & \textbf{1.4446} & \textbf{2.084} \\
+Equal Time (90s, 3-seed) & ModernGPT 2026 & 10.81M & 608 & 1.4648 $\pm$ 0.0313 & 2.113 $\pm$ 0.045 \\
+Equal Time (90s, 3-seed) & \textbf{SlimConvGateGPT} & \textbf{10.87M} & \textbf{356} & \textbf{1.4401} $\pm$ \textbf{0.0023} & \textbf{2.078} $\pm$ \textbf{0.003} \\
 \midrule
 Matched Steps & ModernGPT 2026 & 10.81M & 400 & 1.4707 & 2.122 \\
 Matched Steps & \textbf{DeepConvGateGPT-v1} & \textbf{10.88M} & \textbf{400} & \textbf{1.4137} & \textbf{2.040} \\
@@ -95,7 +95,7 @@ Matched Steps & \textbf{DeepConvGateGPT-v1} & \textbf{10.88M} & \textbf{400} & \
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:enwik8} reveals a clear \textbf{wall-clock crossover around $\sim 75\text{s}$}: at $60\text{s}$ (3-seed mean), ModernGPT 2026 leads because it executes $1.75\times$ more steps per second ($397$ vs.\ $227$), while SlimConvGateGPT exhibits lower cross-seed variance ($\pm 0.0030$ vs.\ $\pm 0.0055$). By $90\text{s}$, ModernGPT 2026 plateaus near $1.47$ ($1.4791 \to 1.4726$ across $+195$ extra steps), whereas \textbf{SlimConvGateGPT} breaks cleanly through to \textbf{$1.4446$ ($2.084$ BPC)}---outperforming ModernGPT 2026 by \textbf{$-0.0280$ nats ($-0.040$ BPC)} using \textbf{$43\%$ fewer training steps} ($337$ vs.\ $592$).
+Table~\ref{tab:enwik8} reveals a clear \textbf{wall-clock crossover around $\sim 75\text{s}$}: at $60\text{s}$ (3-seed mean), ModernGPT 2026 leads because it executes $1.75\times$ more steps per second ($397$ vs.\ $227$), while SlimConvGateGPT exhibits lower cross-seed variance ($\pm 0.0030$ vs.\ $\pm 0.0055$). By $90\text{s}$ (3-seed mean), \textbf{SlimConvGateGPT} outperforms ModernGPT 2026 in both mean loss ($1.4401 \pm 0.0023$ vs.\ $1.4648 \pm 0.0313$, $-0.035$ BPC) and cross-seed stability ($13.6\times$ lower standard deviation), while consuming \textbf{$41\%$ fewer training steps} ($356$ vs.\ $608$).
 
 \subsection{Negative Control: GPT-2 BPE Subword Tokens}
 To verify whether the convolutional bias generalizes to subword tokenization, we tested GPT-2 BPE tokens ($V=11{,}706$, $19.6\text{M}$ params, 300 steps). On BPE tokens, the convolutional variant slightly trailed ModernGPT 2026 ($4.6395$ vs.\ $4.6106$ Val Loss), whereas a convolution-free \texttt{HyperUNetBPE} (+93 params) marginally improved it ($4.6042$, PPL $99.91$ vs.\ $100.55$). This confirms that our multi-scale QKV and hidden-MLP causal convolutions are specifically tailored to \textbf{tokenizer-free byte-level modeling}.

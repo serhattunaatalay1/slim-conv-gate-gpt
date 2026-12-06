@@ -10,8 +10,8 @@ Kausale Faltungserweiterungen für Tokenizer-freie (Byte-Level) Transformer-Spra
 |---|---|---:|---:|---:|---:|
 | 60s (3 Seeds) | ModernGPT 2026 | 10.81M | 397 | **1.4791 ± 0.0055** | **2.134 ± 0.008** |
 | 60s (3 Seeds) | SlimConvGateGPT | 10.87M | 227 | 1.5231 ± 0.0030 | 2.197 ± 0.004 |
-| 90s Laufzeit | ModernGPT 2026 | 10.81M | 592 | 1.4726 | 2.124 |
-| 90s Laufzeit | **SlimConvGateGPT** | 10.87M | 337 | **1.4446** | **2.084** |
+| 90s (3 Seeds) | ModernGPT 2026 | 10.81M | 608 | 1.4648 ± 0.0313 | 2.113 ± 0.045 |
+| 90s (3 Seeds) | **SlimConvGateGPT** | 10.87M | 356 | **1.4401 ± 0.0023** | **2.078 ± 0.003** |
 | 400 Schritte | ModernGPT 2026 | 10.81M | 400 | 1.4707 | 2.122 |
 | 400 Schritte | **DeepConvGateGPT-v1** | 10.88M | 400 | **1.4137** | **2.040** |
 

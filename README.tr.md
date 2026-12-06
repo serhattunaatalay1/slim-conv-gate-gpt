@@ -21,8 +21,8 @@ Tokenizer-siz (byte-level) Transformer dil modelleri için hafif nedensel konvol
 |---|---|---:|---:|---:|---:|
 | Eşit süre (60s, 3 seed) | ModernGPT 2026 | 10.81M | 397 | **1.4791 ± 0.0055** | **2.134 ± 0.008** |
 | Eşit süre (60s, 3 seed) | SlimConvGateGPT | 10.87M | 227 | 1.5231 ± 0.0030 | 2.197 ± 0.004 |
-| Eşit süre (90s) | ModernGPT 2026 | 10.81M | 592 | 1.4726 | 2.124 |
-| Eşit süre (90s) | **SlimConvGateGPT** | 10.87M | 337 | **1.4446** | **2.084** |
+| Eşit süre (90s, 3 seed) | ModernGPT 2026 | 10.81M | 608 | 1.4648 ± 0.0313 | 2.113 ± 0.045 |
+| Eşit süre (90s, 3 seed) | **SlimConvGateGPT** | 10.87M | 356 | **1.4401 ± 0.0023** | **2.078 ± 0.003** |
 | Eşit adım (400) | ModernGPT 2026 | 10.81M | 400 | 1.4707 | 2.122 |
 | Eşit adım (400) | **DeepConvGateGPT-v1** | 10.88M | 400 | **1.4137** | **2.040** |
 

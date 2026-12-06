@@ -24,14 +24,14 @@ All GPU runs were executed on a single NVIDIA T4 (`B=32`, `T=256`, `vocab=256`, 
 |---|---|---:|---:|---:|---:|
 | Equal time (60s, 3 seeds) | ModernGPT 2026 | 10.81M | 397 | **1.4791 ± 0.0055** | **2.134 ± 0.008** |
 | Equal time (60s, 3 seeds) | SlimConvGateGPT | 10.87M | 227 | 1.5231 ± 0.0030 | 2.197 ± 0.004 |
-| Equal time (90s) | ModernGPT 2026 | 10.81M | 592 | 1.4726 | 2.124 |
-| Equal time (90s) | **SlimConvGateGPT** | 10.87M | 337 | **1.4446** | **2.084** |
+| Equal time (90s, 3 seeds) | ModernGPT 2026 | 10.81M | 608 | 1.4648 ± 0.0313 | 2.113 ± 0.045 |
+| Equal time (90s, 3 seeds) | **SlimConvGateGPT** | 10.87M | 356 | **1.4401 ± 0.0023** | **2.078 ± 0.003** |
 | Matched steps (400) | ModernGPT 2026 | 10.81M | 400 | 1.4707 | 2.122 |
 | Matched steps (400) | **DeepConvGateGPT-v1** | 10.88M | 400 | **1.4137** | **2.040** |
 
 ### Observations and Limitations
 
-- **Wall-clock crossover (~75s):** Under 60s, `ModernGPT 2026` leads due to higher step throughput (`1.75x` steps/sec). By 90s, `ModernGPT 2026` plateaus near `1.47` (`2.124 BPC`), while `SlimConvGateGPT` reaches `1.4446` (`2.084 BPC`) in 43% fewer steps (`337` vs `592`).
+- **Wall-clock crossover (~75s) & stability:** Under 60s, `ModernGPT 2026` leads due to higher step throughput (`1.75x` steps/sec). By 90s (3 seeds), `SlimConvGateGPT` outperforms `ModernGPT 2026` in both mean BPC (`2.078 ± 0.003` vs `2.113 ± 0.045`, `-0.035 BPC`) and cross-seed stability (`13.6x` lower standard deviation: `±0.0023` vs `±0.0313`), while using 41% fewer steps (`356` vs `608`).
 - **Negative control (GPT-2 BPE):** On GPT-2 BPE subword tokens (`19.6M` params, `tiktoken`), the convolutional variant underperformed `ModernGPT 2026` (`4.6395` vs `4.6106` Val Loss). The gain is specific to byte-level modeling.
 - **Scale:** Current measurements are at `10.8M` parameters on a single T4 GPU. Scaling to `100M+` with fused Triton kernels (removing `transpose` overhead around `Conv1d`) remains open.
 

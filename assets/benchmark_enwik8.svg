@@ -80,12 +80,12 @@
     <rect x="510" y="182" width="275" height="18" rx="4" fill="#334155"/>
     <text x="792" y="195" fill="#94a3b8" font-size="11.5">2.197 ± 0.004 (227 steps)</text>
 
-    <!-- Group 2: 90s Equal Time -->
-    <text x="510" y="232" fill="#e6edf3" font-size="12" font-weight="600">90s Equal Time (Crossover Passed!)</text>
-    <rect x="510" y="240" width="240" height="18" rx="4" fill="#3b82f6"/>
-    <text x="757" y="253" fill="#79c0ff" font-size="11.5">2.124 (592 steps)</text>
-    <rect x="510" y="262" width="208" height="18" rx="4" fill="url(#win)"/>
-    <text x="725" y="275" fill="#34d399" font-size="11.5" font-weight="700">2.084 (-0.040 BPC, -43% data)</text>
+    <!-- Group 2: 90s Equal Time (3-seed) -->
+    <text x="510" y="232" fill="#e6edf3" font-size="12" font-weight="600">90s Equal Time (3-Seed Mean)</text>
+    <rect x="510" y="240" width="234" height="18" rx="4" fill="#3b82f6"/>
+    <text x="751" y="253" fill="#79c0ff" font-size="11.5">2.113 ± 0.045 (608 steps)</text>
+    <rect x="510" y="262" width="203" height="18" rx="4" fill="url(#win)"/>
+    <text x="720" y="275" fill="#34d399" font-size="11.5" font-weight="700">2.078 ± 0.003 (-0.035 BPC)</text>
 
     <!-- Group 3: 400 Matched Steps -->
     <text x="510" y="312" fill="#e6edf3" font-size="12" font-weight="600">400 Matched Steps (Sample Efficiency)</text>
