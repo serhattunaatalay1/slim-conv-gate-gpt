@@ -27,7 +27,8 @@ All GPU runs were executed on a single NVIDIA T4 (`B=32`, `T=256`, `vocab=256`, 
 | Equal time (60s, **Triton v2**) | ModernGPT 2026 | 10.81M | 398 | 1.4853 | 2.143 |
 | Equal time (60s, **Triton v2**) | **SlimConvGateGPT-Triton** | 10.87M | **362** | **1.4821** | **2.138** |
 | Equal time (90s, 3 seeds) | ModernGPT 2026 | 10.81M | 608 | 1.4648 ± 0.0313 | 2.113 ± 0.045 |
-| Equal time (90s, 3 seeds) | **SlimConvGateGPT** | 10.87M | 356 | **1.4401 ± 0.0023** | **2.078 ± 0.003** |
+| Equal time (90s, cuDNN, 3 seeds) | SlimConvGateGPT (cuDNN) | 10.87M | 356 | 1.4401 ± 0.0023 | 2.078 ± 0.003 |
+| Equal time (90s, **Triton v2**, `lr=0.012`) | **SlimConvGateGPT-Triton** | 10.87M | **521** | **1.4113** | **2.036** |
 | Matched steps (400) | ModernGPT 2026 | 10.81M | 400 | 1.4707 | 2.122 |
 | Matched steps (400) | **DeepConvGateGPT-v1** | 10.88M | 400 | **1.4137** | **2.040** |
 
