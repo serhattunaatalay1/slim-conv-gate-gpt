@@ -37,7 +37,10 @@ All GPU runs were executed on a single NVIDIA T4 (`B=32`, `T=256`, `vocab=256`, 
 - **Fused Triton kernel eliminates the 60s crossover:** Replacing PyTorch `nn.Conv1d` (which required 48 `[B, T, C] <-> [B, C, T]` transposes per step) with our custom zero-transpose Triton kernel ([triton_conv.py](triton_conv.py), numerically verified to `2.38e-7` forward / `7.63e-6` backward) speeds up end-to-end training by **1.60x** (`264 ms/step -> 165.7 ms/step`, only `+9.8%` over `ModernGPT 2026`'s `150.8 ms/step`), allowing `SlimConvGateGPT-Triton` to beat `ModernGPT 2026` even at 60s (`2.138` vs `2.143 BPC`).
 - **90s equal time (3 seeds) & stability:** `SlimConvGateGPT` outperforms `ModernGPT 2026` in both mean BPC (`2.078 ± 0.003` vs `2.113 ± 0.045`, `-0.035 BPC`) and cross-seed stability (`13.6x` lower standard deviation: `±0.0023` vs `±0.0313`), while using 41% fewer steps (`356` vs `608`).
 - **Negative control (GPT-2 BPE):** On GPT-2 BPE subword tokens (`19.6M` params, `tiktoken`), the convolutional variant underperformed `ModernGPT 2026` (`4.6395` vs `4.6106` Val Loss). The gain is specific to byte-level modeling.
-- **Scale:** Current measurements are at `10.8M` parameters on a single T4 GPU. Scaling to `100M+` with fused Triton kernels (removing `transpose` overhead around `Conv1d`) remains open.
+- **Scale & Methodological Caveats (important):**
+  - *Baseline confound:* In the table above, zero-initialized residual projections and logit soft-capping (`30 * tanh(z / 30)`) were applied only to `SlimConvGateGPT`, not `ModernGPT 2026`. Use `python3 reproduce_enwik8.py --fair-baseline` for a matched-stabilization ablation.
+  - *Statistical significance & LR tuning:* The 3-seed 90s cuDNN difference has Welch $p \approx 0.30$ ($n=3$), and the `2.036` BPC Triton v2 row (`lr=0.012`) is a single-seed run without a matched `lr=0.012` sweep on `ModernGPT 2026`.
+  - *Short horizon & partial validation:* All runs see `< 6%` of one `enwik8` epoch (`10.8M` params, T4 GPU) and evaluate on a 50-batch sample (`409.6K` bytes) by default (pass `--full-val` for the full 5M validation set). Full-epoch convergence and `100M+` scaling remain open.
 
 ## Reproduction
 

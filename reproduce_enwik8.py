@@ -7,6 +7,7 @@ Run in Google Colab (T4 GPU) or any CUDA PyTorch environment:
 Reproduces the 90-second equal-wall-clock race on official 100 MB Wikipedia enwik8.
 """
 
+import argparse
 import math
 import time
 import urllib.request
@@ -94,14 +95,17 @@ class FastCuDNNConv(nn.Module):
 
 
 class ModernBlock(nn.Module):
-    def __init__(self, d_model=384, n_heads=6):
+    def __init__(self, d_model=384, n_heads=6, zero_init=False):
         super().__init__()
         self.n_heads, self.head_dim = n_heads, d_model // n_heads
         self.qkv = nn.Linear(d_model, 3 * d_model, bias=False)
         self.proj = nn.Linear(d_model, d_model, bias=False)
         self.fc1 = nn.Linear(d_model, 4 * d_model, bias=False)
         self.fc2 = nn.Linear(4 * d_model, d_model, bias=False)
-        self.v_lam = nn.Parameter(torch.tensor(0.5))
+        self.v_lam = nn.Parameter(torch.tensor(0.0 if zero_init else 0.5))
+        if zero_init:
+            nn.init.zeros_(self.proj.weight)
+            nn.init.zeros_(self.fc2.weight)
 
     def forward(self, x, v0=None):
         B, T, C = x.shape
@@ -120,17 +124,22 @@ class ModernBlock(nn.Module):
 
 
 class ModernGPT(nn.Module):
-    def __init__(self, vocab=256, d_model=384, n_heads=6, n_layers=6):
+    def __init__(self, vocab=256, d_model=384, n_heads=6, n_layers=6, fair_stabilization=False):
         super().__init__()
+        self.fair_stabilization = fair_stabilization
         self.tok_emb = nn.Embedding(vocab, d_model)
-        self.blocks = nn.ModuleList([ModernBlock(d_model, n_heads) for _ in range(n_layers)])
+        self.blocks = nn.ModuleList([ModernBlock(d_model, n_heads, zero_init=fair_stabilization) for _ in range(n_layers)])
         self.head = nn.Linear(d_model, vocab, bias=False)
+        if fair_stabilization:
+            nn.init.zeros_(self.head.weight)
 
     def forward(self, idx, targets=None):
         x, v0 = rms_norm(self.tok_emb(idx)), None
         for blk in self.blocks:
             x, v0 = blk(x, v0)
         logits = self.head(rms_norm(x))
+        if self.fair_stabilization:
+            logits = 30.0 * torch.tanh(logits / 30.0)
         loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1)) if targets is not None else None
         return logits, loss
 
@@ -216,49 +225,99 @@ def load_enwik8():
 
 
 @torch.no_grad()
-def evaluate(model, val_data, device, n_batches=50):
+def evaluate(model, val_data, device, n_batches=50, full_val=False):
     model.eval()
-    g = torch.Generator().manual_seed(9999)
-    tot = 0.0
-    for _ in range(n_batches):
-        ix = torch.randint(0, len(val_data) - 257, (32,), generator=g)
-        x = torch.stack([val_data[i:i+256] for i in ix]).to(device)
-        y = torch.stack([val_data[i+1:i+257] for i in ix]).to(device)
-        with torch.amp.autocast(device_type=device.type, enabled=(device.type == "cuda")):
-            _, loss = model(x, y)
-        tot += loss.item()
+    amp_dtype = torch.bfloat16 if (device.type == "cuda" and torch.cuda.is_bf16_supported()) else torch.float16
+    tot, count = 0.0, 0
+    if full_val:
+        seq_len = 256
+        n_seqs = (len(val_data) - 1) // seq_len
+        for start in range(0, n_seqs, 32):
+            end = min(start + 32, n_seqs)
+            xs = [val_data[s * seq_len : (s + 1) * seq_len] for s in range(start, end)]
+            ys = [val_data[s * seq_len + 1 : (s + 1) * seq_len + 1] for s in range(start, end)]
+            x, y = torch.stack(xs).to(device), torch.stack(ys).to(device)
+            with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=(device.type == "cuda")):
+                _, loss = model(x, y)
+            tot += loss.item() * (end - start)
+            count += (end - start)
+    else:
+        g = torch.Generator().manual_seed(9999)
+        for _ in range(n_batches):
+            ix = torch.randint(0, len(val_data) - 257, (32,), generator=g)
+            x = torch.stack([val_data[i:i+256] for i in ix]).to(device)
+            y = torch.stack([val_data[i+1:i+257] for i in ix]).to(device)
+            with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=(device.type == "cuda")):
+                _, loss = model(x, y)
+            tot += loss.item()
+            count += 1
     model.train()
-    return tot / n_batches
+    return tot / max(1, count)
 
 
-def main(budget_sec=90.0):
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--budget", type=float, default=90.0)
+    parser.add_argument("--lr", type=float, default=0.02)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--fair-baseline", action="store_true",
+                        help="Enable zero-init + logit soft-capping on ModernGPT for apples-to-apples ablation")
+    parser.add_argument("--full-val", action="store_true",
+                        help="Evaluate on the entire 5M validation split instead of 50 random batches")
+    args, _ = parser.parse_known_args()
+
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    use_bf16 = device.type == "cuda" and torch.cuda.is_bf16_supported()
+    amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
+    use_scaler = device.type == "cuda" and not use_bf16
+
     tr, va = load_enwik8()
-    print(f"Device={device} | Official enwik8 90s Equal-Wall-Clock Race")
-    for name, builder in [("ModernGPT 2026 ", ModernGPT), ("SlimConvGateGPT", SlimConvGateGPT)]:
-        torch.manual_seed(42)
+    print(f"Device={device} (amp={amp_dtype if device.type=='cuda' else 'fp32'}) | enwik8 {args.budget:.0f}s Race | fair_baseline={args.fair_baseline}")
+    models = [
+        ("ModernGPT 2026 ", lambda: ModernGPT(fair_stabilization=args.fair_baseline)),
+        ("SlimConvGateGPT", SlimConvGateGPT),
+    ]
+    for name, builder in models:
+        torch.manual_seed(args.seed)
         m = builder().to(device)
-        opt = MuonHybrid(*m.split_params(), lr=0.02, adam_lr=3e-3, wd=0.01)
+        opt = MuonHybrid(*m.split_params(), lr=args.lr, adam_lr=3e-3, wd=0.01)
+        scaler = torch.amp.GradScaler("cuda", enabled=use_scaler)
         bg = torch.Generator().manual_seed(2026)
         if device.type == "cuda":
             torch.cuda.synchronize()
         t0, steps = time.time(), 0
-        while time.time() - t0 < budget_sec:
+        while time.time() - t0 < args.budget:
             ix = torch.randint(0, len(tr) - 257, (32,), generator=bg)
             x = torch.stack([tr[i:i+256] for i in ix]).to(device)
             y = torch.stack([tr[i+1:i+257] for i in ix]).to(device)
             opt.zero_grad(set_to_none=True)
-            with torch.amp.autocast(device_type=device.type, enabled=(device.type == "cuda")):
+            with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=(device.type == "cuda")):
                 _, loss = m(x, y)
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
-            decay = 0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * min(1.0, (time.time() - t0) / budget_sec)))
-            opt.set_lr(0.02 * decay, 3e-3 * decay)
-            opt.step()
+            if use_scaler:
+                scaler.scale(loss).backward()
+                scaler.unscale_(opt.adam_opt)
+                inv_scale = 1.0 / scaler.get_scale()
+                for g in opt.param_groups:
+                    for p in g["params"]:
+                        if p.grad is not None:
+                            p.grad.mul_(inv_scale)
+                all_finite = all(torch.isfinite(p.grad).all() for p in m.parameters() if p.grad is not None)
+                if all_finite:
+                    torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
+                    decay = 0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * min(1.0, (time.time() - t0) / args.budget)))
+                    opt.set_lr(args.lr * decay, 3e-3 * decay)
+                    opt.step()
+                scaler.update()
+            else:
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
+                decay = 0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * min(1.0, (time.time() - t0) / args.budget)))
+                opt.set_lr(args.lr * decay, 3e-3 * decay)
+                opt.step()
             steps += 1
         if device.type == "cuda":
             torch.cuda.synchronize()
-        vl = evaluate(m, va, device)
+        vl = evaluate(m, va, device, full_val=args.full_val)
         n_p = sum(p.numel() for p in m.parameters())
         print(f"{name} | Steps={steps:4d} | Params={n_p:,} | ValLoss={vl:.4f} | BPC={vl/math.log(2):.3f}")
 

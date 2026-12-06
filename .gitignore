@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+enwik8
+enwik8.zip
+*.aux
+*.log
+*.out
